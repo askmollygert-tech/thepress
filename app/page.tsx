@@ -14,7 +14,6 @@ import {
   Settings2,
   Share2,
   Download,
-  Printer,
   Sparkles,
   Swords,
   Trophy,
@@ -1612,7 +1611,7 @@ function ScorecardSheet({ data, af }: { data: ScorecardShare; af: boolean }) {
     <article className="scorecard-sheet">
       <div className="scorecard-brand"><span><Flag /></span><div><b>THE PRESS</b><small>{af ? "GOLF · GRIEWE · GLORIE" : "GOLF · GRUDGES · GLORY"}</small></div><strong>{af ? "FINALE TELKAART" : "FINAL SCORECARD"}</strong></div>
       <div className="scorecard-heading"><div><p>{af ? "DIE BEWYSE IS IN" : "THE EVIDENCE IS IN"}</p><h1>{data.course}</h1><span>{data.format}{data.date ? " · " + data.date : ""}</span></div><div className="scorecard-stamp">18<br/><small>{af ? "PUTJIES" : "HOLES"}</small></div></div>
-      <div className="scorecard-table-wrap"><table className="scorecard-table"><thead><tr><th>{af ? "PUTJIE" : "HOLE"}</th><th>PAR</th>{data.players.map((player) => <th key={player.id}>{player.name}<small>{af ? "SPAN" : "TEAM"} {player.team}</small></th>)}</tr></thead><tbody>
+      <div className="scorecard-table-wrap"><table className="scorecard-table"><thead><tr><th>{af ? "PUTJIE" : "HOLE"}</th><th>PAR</th>{data.players.map((player) => <th key={player.id}>{player.name}<small>{af ? "SPAN" : "TEAM"} {player.team} · HCP {player.handicap}</small></th>)}</tr></thead><tbody>
         {pars.map((par, index) => <tr key={index}><th>{index + 1}</th><td>{par}</td>{data.players.map((player) => <td key={player.id}>{data.scores[index + 1]?.[player.id] ?? "–"}</td>)}</tr>)}
       </tbody><tfoot><tr><th>{af ? "TOTAAL" : "TOTAL"}</th><td>{totalPar}</td>{data.players.map((player, index) => <td key={player.id}>{totals[index] || "–"}</td>)}</tr></tfoot></table></div>
       <footer className="scorecard-footer"><span>{data.presses.length + " PRESS" + (data.presses.length === 1 ? "" : "ES")}</span><b>{af ? "DIE 19DE PUTJIE WAG." : "THE 19TH HOLE AWAITS."}</b><small>THE PRESS · {af ? "BEWYSEKAS" : "EVIDENCE LOCKER"}</small></footer>
