@@ -182,7 +182,7 @@ const suggestedGolfers: Friend[] = [
 
 export default function Home() {
   const [screen, setScreen] = useState<
-    "home" | "setup" | "play" | "history" | "profile" | "scorecard
+    "home" | "setup" | "play" | "history" | "profile" | "scorecard"
   >("home");
   const [step, setStep] = useState(1);
   const [language, setLanguage] = useState<Language>("af");
