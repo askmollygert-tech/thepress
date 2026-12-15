@@ -1114,3 +1114,61 @@ nav button.active {
 @media(max-width:680px){.profile-editor{grid-template-columns:1fr;padding:16px}.profile-photo-wrap{align-items:center}.profile-photo-wrap img,.profile-photo-fallback{width:160px}.friend-card{grid-template-columns:auto 1fr}.friend-card button{grid-column:1/-1;justify-content:center}.connection-card{grid-template-columns:auto 1fr}.profile-screen .setup-title{font-size:44px}.friends-panel{padding:14px}}
 @media(max-width:680px){.player{grid-template-columns:46px minmax(0,1fr);gap:12px;padding:16px}.player .team{grid-column:1;grid-row:1;align-self:start;margin-top:4px}.player-choice{grid-column:2;grid-row:1}.player .hcp{grid-column:2;grid-row:2;justify-content:flex-start}.player .hcp small{max-width:none;margin-right:auto;text-align:left}.player .swap{grid-column:1/-1;grid-row:3;height:44px}.player-choice select,.player-choice input{font-size:16px}.scorer-strip{display:grid;grid-template-columns:1fr 1fr}.scorer-strip>div{grid-column:1/-1}.request-actions{grid-column:1/-1}.request-actions button{flex:1}}
 .friend-invite{display:flex;width:100%;min-height:48px;align-items:center;justify-content:center;gap:8px;border:1px solid #25d36688;border-radius:13px;background:#25d36614;color:#69e793;font-size:11px;font-weight:950}.friend-invite svg{width:18px}.empty-friends{margin:0;padding:16px;border:1px dashed #ffffff1d;border-radius:13px;color:#ffffff65;font-size:12px;line-height:1.5}.friend-status{display:flex;align-items:center;gap:5px;color:var(--lime);font-size:10px;font-weight:950}.friend-status svg{width:15px}
+
+
+.scorecard-share-actions {
+  display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0;
+}
+.scorecard-share-actions button { flex: 1 1 210px; min-height: 48px; }
+.scorecard-sheet {
+  max-width: 900px; margin: 24px auto; padding: clamp(18px, 4vw, 36px);
+  overflow: hidden; border: 1px solid #c4ff4d35; border-radius: 22px;
+  background: linear-gradient(145deg, #10251e, #091711); color: #f3f7f1;
+  box-shadow: 0 24px 70px #0003;
+}
+.scorecard-brand { display: flex; align-items: center; gap: 12px; padding-bottom: 17px; border-bottom: 1px solid #ffffff18; }
+.scorecard-brand > span { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 13px; background: var(--lime); color: #071511; }
+.scorecard-brand > span svg { width: 22px; }
+.scorecard-brand > div { display: grid; }
+.scorecard-brand > div b { font-size: 14px; letter-spacing: .12em; }
+.scorecard-brand > div small, .scorecard-brand > strong { color: #ffffff70; font-size: 9px; font-weight: 900; letter-spacing: .12em; }
+.scorecard-brand > strong { margin-left: auto; color: var(--lime); text-align: right; }
+.scorecard-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 26px 0 20px; }
+.scorecard-heading p { margin: 0 0 6px; color: var(--lime); font-size: 10px; font-weight: 950; letter-spacing: .16em; }
+.scorecard-heading h1 { margin: 0; font-size: clamp(25px, 5vw, 38px); letter-spacing: -.04em; }
+.scorecard-heading span { display: block; margin-top: 6px; color: #ffffff75; font-size: 12px; }
+.scorecard-stamp { display: grid; flex: 0 0 66px; width: 66px; height: 66px; place-content: center; border-radius: 17px; background: var(--lime); color: #071511; text-align: center; font-size: 26px; font-weight: 1000; line-height: 1; }
+.scorecard-stamp small { margin-top: 4px; font-size: 8px; }
+.scorecard-table-wrap { overflow-x: auto; }
+.scorecard-table { width: 100%; min-width: 540px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.scorecard-table th, .scorecard-table td { padding: 8px 9px; border-bottom: 1px solid #ffffff12; text-align: center; }
+.scorecard-table thead th { padding-top: 11px; padding-bottom: 11px; background: #c4ff4d12; color: var(--lime); font-size: 10px; text-transform: uppercase; }
+.scorecard-table thead th:first-child, .scorecard-table tbody th, .scorecard-table tfoot th { text-align: left; }
+.scorecard-table thead small { display: block; margin-top: 3px; color: #ffffff65; font-size: 8px; }
+.scorecard-table tbody th, .scorecard-table tbody td { font-size: 12px; }
+.scorecard-table tbody tr:nth-child(odd) { background: #ffffff05; }
+.scorecard-table tfoot th, .scorecard-table tfoot td { border-top: 1px solid #c4ff4d60; border-bottom: 0; color: var(--lime); font-size: 13px; font-weight: 950; }
+.scorecard-footer { display: flex; align-items: center; gap: 14px; margin-top: 20px; padding-top: 15px; border-top: 1px solid #ffffff18; }
+.scorecard-footer span, .scorecard-footer small { color: #ffffff65; font-size: 9px; font-weight: 900; letter-spacing: .1em; }
+.scorecard-footer b { margin-left: auto; color: var(--lime); font-size: 10px; text-align: center; letter-spacing: .08em; }
+@media (max-width: 580px) {
+  .scorecard-brand > strong { max-width: 90px; line-height: 1.4; }
+  .scorecard-footer { flex-wrap: wrap; }
+  .scorecard-footer b { order: 3; width: 100%; margin: 0; }
+}
+@page { size: A4 landscape; margin: 12mm; }
+@media print {
+  html, body { background: #fff !important; }
+  body * { visibility: hidden !important; }
+  .scorecard-sheet, .scorecard-sheet * { visibility: visible !important; }
+  .scorecard-sheet { position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; border: 0 !important; border-radius: 0 !important; background: #fff !important; color: #10251e !important; box-shadow: none !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .scorecard-brand { border-color: #d8dfdb; }
+  .scorecard-brand > span, .scorecard-stamp { background: #c4ff4d !important; }
+  .scorecard-brand > div small, .scorecard-brand > strong, .scorecard-heading span, .scorecard-table thead small, .scorecard-footer span, .scorecard-footer small { color: #587066 !important; }
+  .scorecard-heading p, .scorecard-table thead th, .scorecard-table tfoot th, .scorecard-table tfoot td, .scorecard-footer b { color: #244b3b !important; }
+  .scorecard-table th, .scorecard-table td { border-color: #d8dfdb !important; color: #10251e !important; }
+  .scorecard-table thead th { background: #eff7e3 !important; }
+  .scorecard-table tbody tr:nth-child(odd) { background: #f6f8f6 !important; }
+  .scorecard-table-wrap { overflow: visible !important; }
+  .scorecard-table { min-width: 0 !important; }
+}

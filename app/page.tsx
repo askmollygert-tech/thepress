@@ -12,6 +12,8 @@ import {
   Plus,
   Search,
   Settings2,
+  Share2,
+  Download,
   Sparkles,
   Swords,
   Trophy,
@@ -51,6 +53,7 @@ import {
 } from "@/lib/press-data";
 
 type Player = { id: number; name: string; handicap: number; team: "A" | "B"; profileId?: string; isGuest: boolean };
+type ScorecardShare = { course: string; format: string; date: string; players: Array<Pick<Player, "id" | "name" | "handicap" | "team">>; scores: Record<number, Record<number, number>>; presses: number[] };
 type Language = "af" | "en";
 type SocialProfile = {
   name: string;
@@ -81,6 +84,30 @@ type RegisteredGolfer = {
   preferred_playing_handicap?: number | null;
 };
 type IncomingRequest = { id: string; golfer: RegisteredGolfer };
+function encodeScorecardShare(data: ScorecardShare) {
+  const bytes = new TextEncoder().encode(JSON.stringify(data));
+  let binary = "";
+  bytes.forEach((byte) => { binary += String.fromCharCode(byte); });
+  return btoa(binary);
+}
+
+function decodeScorecardShare(encoded: string): ScorecardShare | null {
+  try {
+
+    const binary = atob(encoded);
+    const raw = JSON.parse(new TextDecoder().decode(Uint8Array.from(binary, (char) => char.charCodeAt(0))));
+    if (typeof raw.course !== "string" || typeof raw.format !== "string" || !Array.isArray(raw.players) || !raw.scores || typeof raw.scores !== "object") return null;
+    const players = raw.players.filter((player: unknown) => player && typeof player === "object").map((player: any, index: number) => ({ id: Number.isInteger(player.id) && player.id > 0 ? player.id : index + 1, name: String(player.name || "Golfer " + (index + 1)).slice(0, 80), handicap: Number.isFinite(Number(player.handicap)) ? Math.max(0, Number(player.handicap)) : 0, team: player.team === "B" ? "B" as const : "A" as const }));
+    if (!players.length || players.length > 12) return null;
+    const scores: Record<number, Record<number, number>> = {};
+    for (let hole = 1; hole <= 18; hole += 1) {
+      const row = raw.scores[hole] || raw.scores[String(hole)] || {};
+      scores[hole] = {};
+      players.forEach((player, index) => { const value = Number(row[player.id] ?? row[index + 1] ?? row[index] ?? row[raw.players[index]?.id]); if (Number.isInteger(value) && value > 0 && value <= 20) scores[hole][player.id] = value; });
+    }
+    return { course: raw.course.slice(0, 120), format: raw.format.slice(0, 80), date: String(raw.date || "").slice(0, 40), players, scores, presses: Array.isArray(raw.presses) ? raw.presses.filter((n: unknown) => Number.isInteger(n) && Number(n) >= 1 && Number(n) <= 18) : [] };
+  } catch { return null; }
+}
 const defaultPlayers: Player[] = [
   { id: 1, name: "Gas 1", handicap: 0, team: "A", isGuest: true },
   { id: 2, name: "Gas 2", handicap: 0, team: "A", isGuest: true },
@@ -155,7 +182,7 @@ const suggestedGolfers: Friend[] = [
 
 export default function Home() {
   const [screen, setScreen] = useState<
-    "home" | "setup" | "play" | "history" | "profile"
+    "home" | "setup" | "play" | "history" | "profile" | "scorecard"
   >("home");
   const [step, setStep] = useState(1);
   const [language, setLanguage] = useState<Language>("af");
@@ -190,6 +217,7 @@ export default function Home() {
   const [authPassword, setAuthPassword] = useState("");
   const [authMessage, setAuthMessage] = useState("");
   const [profileTab, setProfileTab] = useState<"me" | "friends">("me");
+  const [sharedScorecard, setSharedScorecard] = useState<ScorecardShare | null>(null);
   const [friendSearch, setFriendSearch] = useState("");
   const [friendResults, setFriendResults] =
     useState<Friend[]>(suggestedGolfers);
@@ -205,6 +233,8 @@ export default function Home() {
     const params = new URLSearchParams(window.location.search);
     if (params.get("register") === "1") setAuthMode("signup");
     if (params.get("roundInvite")) setRoundInviteToken(params.get("roundInvite") || "");
+    const scorecardToken = new URLSearchParams(window.location.hash.slice(1)).get("scorecard");
+    if (scorecardToken) { const shared = decodeScorecardShare(scorecardToken); if (shared) { setSharedScorecard(shared); setScreen("scorecard"); } }
   }, []);
   useEffect(() => {
     const saved = localStorage.getItem("the-press-state");
@@ -481,6 +511,23 @@ export default function Home() {
       say(accept ? (af ? "Vriend aanvaar. Nou kan die leuens begin." : "Friend accepted. Let the lies begin.") : (af ? "Versoek geïgnoreer." : "Request ignored."));
     } catch (error) { say(error instanceof Error ? error.message : "Friend request failed."); }
   };
+  const createScorecardShare = (): ScorecardShare => ({ course, format: formatLabels[language][format], date: new Date().toLocaleDateString(language === "af" ? "af-ZA" : "en-ZA"), players: players.map(({ id, name, handicap, team }) => ({ id, name, handicap, team })), scores, presses });
+  const shareScorecardLink = async (data: ScorecardShare = createScorecardShare()) => {
+    const token = encodeScorecardShare(data);
+    const url = window.location.origin + window.location.pathname + "#scorecard=" + encodeURIComponent(token);
+    const title = af ? "The Press · Telkaart" : "The Press · Scorecard";
+    const message = af ? "Die finale telkaart van " + data.course + "." : "The final scorecard from " + data.course + ".";
+    try {
+      if (navigator.share) { await navigator.share({ title, text: message, url }); return; }
+      await navigator.clipboard.writeText(url);
+      say(af ? "Telkaart-skakel gekopieer." : "Scorecard link copied.");
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return;
+      try { await navigator.clipboard.writeText(url); say(af ? "Telkaart-skakel gekopieer." : "Scorecard link copied."); }
+      catch { say(af ? "Kon nie die skakel deel of kopieer nie." : "Could not share or copy the link."); }
+    }
+  };
+  const printScorecard = () => window.print();
   const startGame = async () => {
     try {
       const resolved = await Promise.all(players.map(async (player) => {
@@ -595,7 +642,7 @@ export default function Home() {
     } : player));
   };
 
-  if (isSupabaseConfigured && (!authReady || !userEmail || membershipStatus !== "approved")) {
+  if (isSupabaseConfigured && !sharedScorecard && (!authReady || !userEmail || membershipStatus !== "approved")) {
     return (
       <main className="min-h-dvh auth-gate">
         <header>
@@ -1176,21 +1223,25 @@ export default function Home() {
             {af ? "VORIGE MISDADE" : "PAST CRIMES"}
           </h1>
           {completedHoles.length === 18 ? (
-            <article className="history-card">
-              <div className="date">
-                <b>18</b>
-                <span>{af ? "PUTJIES" : "HOLES"}</span>
+            <>
+              <article className="history-card">
+                <div className="date">
+                  <b>18</b>
+                  <span>{af ? "PUTJIES" : "HOLES"}</span>
+                </div>
+                <div>
+                  <small>{formatLabels[language][format]}</small>
+                  <h2>{course}</h2>
+                  <p>{match} · {presses.length} PRESS{presses.length === 1 ? "" : "ES"}</p>
+                </div>
+                <span className="stamp">{af ? "AFGEHANDEL" : "SETTLED"}</span>
+              </article>
+              <div className="scorecard-share-actions">
+                <Button onClick={() => void shareScorecardLink()}><Share2 />{af ? "DEEL TELKAART-SKAKEL" : "SHARE SCORECARD LINK"}</Button>
+                <Button variant="outline" onClick={printScorecard}><Download />{af ? "STOOR AS PDF" : "SAVE AS PDF"}</Button>
               </div>
-              <div>
-                <small>{formatLabels[language][format]}</small>
-                <h2>{course}</h2>
-                <p>
-                  {match} · {presses.length} PRESS
-                  {presses.length === 1 ? "" : "ES"}
-                </p>
-              </div>
-              <span className="stamp">{af ? "AFGEHANDEL" : "SETTLED"}</span>
-            </article>
+              <ScorecardSheet data={createScorecardShare()} af={af} />
+            </>
           ) : (
             <div className="empty">
               <Trophy />
@@ -1206,6 +1257,18 @@ export default function Home() {
               </p>
             </div>
           )}
+        </div>
+      )}
+      {screen === "scorecard" && sharedScorecard && (
+        <div className="wrap history scorecard-view">
+          <button className="back no-print" onClick={() => { setSharedScorecard(null); setScreen("home"); }}>
+            <ChevronLeft />{af ? "Terug na The Press" : "Back to The Press"}
+          </button>
+          <ScorecardSheet data={sharedScorecard} af={af} />
+          <div className="scorecard-share-actions no-print">
+            <Button onClick={() => void shareScorecardLink(sharedScorecard)}><Share2 />{af ? "DEEL TELKAART-SKAKEL" : "SHARE SCORECARD LINK"}</Button>
+            <Button variant="outline" onClick={printScorecard}><Download />{af ? "STOOR AS PDF" : "SAVE AS PDF"}</Button>
+          </div>
         </div>
       )}
       {screen === "profile" && (
@@ -1537,5 +1600,21 @@ function Action({
       </span>
       <ChevronRight />
     </button>
+  );
+}
+
+function ScorecardSheet({ data, af }: { data: ScorecardShare; af: boolean }) {
+  const pars = [4, 4, 3, 5, 4, 4, 5, 3, 4, 4, 5, 4, 3, 4, 4, 5, 3, 4];
+  const totals = data.players.map((player) => Array.from({ length: 18 }, (_, i) => data.scores[i + 1]?.[player.id] || 0).reduce((sum, value) => sum + value, 0));
+  const totalPar = pars.reduce((sum, value) => sum + value, 0);
+  return (
+    <article className="scorecard-sheet">
+      <div className="scorecard-brand"><span><Flag /></span><div><b>THE PRESS</b><small>{af ? "GOLF · GRIEWE · GLORIE" : "GOLF · GRUDGES · GLORY"}</small></div><strong>{af ? "FINALE TELKAART" : "FINAL SCORECARD"}</strong></div>
+      <div className="scorecard-heading"><div><p>{af ? "DIE BEWYSE IS IN" : "THE EVIDENCE IS IN"}</p><h1>{data.course}</h1><span>{data.format}{data.date ? " · " + data.date : ""}</span></div><div className="scorecard-stamp">18<br/><small>{af ? "PUTJIES" : "HOLES"}</small></div></div>
+      <div className="scorecard-table-wrap"><table className="scorecard-table"><thead><tr><th>{af ? "PUTJIE" : "HOLE"}</th><th>PAR</th>{data.players.map((player) => <th key={player.id}>{player.name}<small>{af ? "SPAN" : "TEAM"} {player.team} · HCP {player.handicap}</small></th>)}</tr></thead><tbody>
+        {pars.map((par, index) => <tr key={index}><th>{index + 1}</th><td>{par}</td>{data.players.map((player) => <td key={player.id}>{data.scores[index + 1]?.[player.id] ?? "–"}</td>)}</tr>)}
+      </tbody><tfoot><tr><th>{af ? "TOTAAL" : "TOTAL"}</th><td>{totalPar}</td>{data.players.map((player, index) => <td key={player.id}>{totals[index] || "–"}</td>)}</tr></tfoot></table></div>
+      <footer className="scorecard-footer"><span>{data.presses.length + " PRESS" + (data.presses.length === 1 ? "" : "ES")}</span><b>{af ? "DIE 19DE PUTJIE WAG." : "THE 19TH HOLE AWAITS."}</b><small>THE PRESS · {af ? "BEWYSEKAS" : "EVIDENCE LOCKER"}</small></footer>
+    </article>
   );
 }
